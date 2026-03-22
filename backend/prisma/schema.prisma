@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum ROLE {
+  ADMIN
+  USER
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum PetStatus {
+  AVAILABLE
+  PENDING
+  ADOPTED
+}
+
+enum AdoptionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model User {
+  id       String @id @default(cuid())
+  name     String
+  email    String @unique
+  password String
+  role     ROLE   @default(USER)
+
+  adoptions        Adoption[]
+  adoptionRequests AdoptionRequest[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deletedAt DateTime?
+}
+
+model Pet {
+  id          String  @id @default(cuid())
+  name        String
+  age         Int
+  gender      Gender
+  description String?
+  imageUrl    String?
+
+  status PetStatus @default(AVAILABLE)
+
+  adoption Adoption?
+  requests AdoptionRequest[]
+
+  speciesId String
+  breedId   String
+
+  species Species @relation(fields: [speciesId], references: [id])
+  breed   Breed   @relation(fields: [breedId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deletedAt DateTime?
+}
+
+model Species {
+  id   String @id @default(cuid())
+  name String @unique
+
+  breeds    Breed[]
+  pets      Pet[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model Breed {
+  id   String @id @default(cuid())
+  name String
+
+  speciesId String
+  species   Species @relation(fields: [speciesId], references: [id])
+
+  pets      Pet[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@unique([name, speciesId])
+}
+
+model AdoptionRequest {
+  id     String @id @default(cuid())
+  userId String
+  petId  String
+
+  status AdoptionStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deletedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id])
+  pet       Pet       @relation(fields: [petId], references: [id])
+
+  @@unique([userId, petId])
+}
+
+model Adoption {
+  id     String @id @default(cuid())
+  userId String
+  petId  String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deletedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+  pet  Pet  @relation(fields: [petId], references: [id])
+}
